@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bus Reservation - Home</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background: url('https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=1470&q=80') no-repeat center center fixed;
+      background-size: cover;
+      height: 100vh;
+      color: white;
+    }
+    .overlay {
+      background-color: rgba(0,0,0,0.6);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+    }
+    .btn-book {
+      font-size: 1.5rem;
+      padding: 15px 40px;
+    }
+    nav {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('admin_login') }}" class="btn btn-outline-light">Admin Login</a>
+  </nav>
+  <div class="overlay">
+    <h1 class="display-3 mb-4">Welcome to EasyBus Reservation</h1>
+    <p class="lead mb-5">Book your bus tickets easily and quickly!</p>
+    <a href="{{ url_for('book') }}" class="btn btn-primary btn-book">Book a Seat</a>
+  </div>
+</body>
+</html>

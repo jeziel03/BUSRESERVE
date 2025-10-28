@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings - Admin</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex">
+  <!-- Sidebar -->
+  <div class="sidebar bg-dark text-white p-3" style="width:250px;">
+    <h4 class="text-center">Admin Panel</h4>
+    <nav class="nav flex-column">
+      <a class="nav-link text-white" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+      <a class="nav-link text-white" href="{{ url_for('admin_buses') }}">Buses</a>
+      <a class="nav-link text-white" href="{{ url_for('admin_bookings') }}">Bookings</a>
+      <a class="nav-link text-white" href="{{ url_for('admin_reports') }}">Reports</a>
+      <a class="nav-link active text-white" href="{{ url_for('admin_settings') }}">Settings</a>
+    </nav>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container-fluid p-4">
+    <h3>Settings</h3>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show">
+            {{ message }}
+            <button class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="card">
+      <div class="card-body">
+        <h5>Update Admin Settings</h5>
+        <form method="POST" class="row g-3">
+          <div class="col-md-6">
+            <input type="text" name="admin_name" class="form-control" placeholder="Admin Name">
+          </div>
+          <div class="col-md-6">
+            <input type="email" name="admin_email" class="form-control" placeholder="Admin Email">
+          </div>
+          <div class="col-md-6">
+            <input type="password" name="password" class="form-control" placeholder="New Password">
+          </div>
+          <div class="col-md-6">
+            <input type="password" name="confirm_password" class="form-control" placeholder="Confirm Password">
+          </div>
+          <div class="col-12">
+            <button class="btn btn-primary">Save Settings</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

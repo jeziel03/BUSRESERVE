@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports - Admin</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex">
+  <!-- Sidebar -->
+  <div class="sidebar bg-dark text-white p-3" style="width:250px;">
+    <h4 class="text-center">Admin Panel</h4>
+    <nav class="nav flex-column">
+      <a class="nav-link text-white" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+      <a class="nav-link text-white" href="{{ url_for('admin_buses') }}">Buses</a>
+      <a class="nav-link text-white" href="{{ url_for('admin_bookings') }}">Bookings</a>
+      <a class="nav-link active text-white" href="{{ url_for('admin_reports') }}">Reports</a>
+      <a class="nav-link text-white" href="{{ url_for('admin_settings') }}">Settings</a>
+    </nav>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container-fluid p-4">
+    <h3>Reports</h3>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <h5>Total Buses: {{ buses|length }}</h5>
+        <h5>Total Bookings: {{ bookings|length }}</h5>
+        <h5>Confirmed Bookings: {{ bookings|selectattr("confirmed")|list|length }}</h5>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h5>Revenue Report</h5>
+        <p>Total Revenue: ${{ "%.2f"|format(bookings|selectattr("confirmed")|map(attribute="price")|sum) }}</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,34 +1,236 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - EasyBus</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login • BusReserve</title>
+
+  <!-- Fonts & Bootstrap -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Inline CSS for Login (moved from static/css/design.css) -->
+  <style>
+    :root{
+      --bg-start: #eaf2ff;
+      --bg-end: #f8fbff;
+      --card-bg: #ffffff;
+      --muted: #6b7280;
+      --accent-1: #2563eb;
+      --accent-2: #4f46e5;
+      --radius: 14px;
+      --shadow-soft: 0 10px 30px rgba(16,24,40,0.06);
+      --glass: rgba(255,255,255,0.7);
+      --max-width: 980px;
+      --ease: cubic-bezier(.2,.9,.3,1);
+      --text: #0f1724;
+    }
+
+    /* Page background and base */
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, var(--bg-start) 0%, var(--bg-end) 60%);
+      color: var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+    }
+
+    /* Centering shell: centers card both vertically and horizontally */
+    .login-page.centered{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      padding:2rem 1rem;
+      flex-direction:column;
+    }
+
+    /* Constrain login shell and split layout */
+    .login-shell{
+      width:100%;
+      max-width:980px;
+      display:grid;
+      grid-template-columns: 1fr;
+    }
+
+    /* card shade wrapper (split panel on wide screens) */
+    .card-shade{
+      border-radius:18px;
+      overflow:hidden;
+      box-shadow: 0 20px 60px rgba(10,25,50,0.08);
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      width:100%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.96), rgba(255,255,255,0.99));
+    }
+
+    @media (max-width:900px){
+      .card-shade{ grid-template-columns: 1fr; border-radius:12px; }
+    }
+
+    /* Left visual panel */
+    .login-visual{
+      padding:2.4rem 1.6rem;
+      background: linear-gradient(180deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      gap:1rem;
+    }
+    .brand-icon-lg{
+      width:72px;height:72px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+      background: rgba(255,255,255,0.12); font-size:1.5rem; color:#fff;
+      box-shadow: 0 10px 30px rgba(3,7,18,0.16);
+    }
+    .visual-title{ margin:0; font-weight:700; font-size:1.35rem; }
+    .visual-sub{ margin:0; opacity:0.95; max-width:260px; }
+    .visual-features{ list-style:none; padding:0; margin:1rem 0 0 0; display:flex; flex-direction:column; gap:0.6rem; }
+    .visual-features li{ display:flex; gap:0.6rem; align-items:center; font-weight:600; opacity:0.95; }
+
+    /* Right panel (form area) */
+    .login-panel{
+      background: transparent;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:1.6rem;
+    }
+    .login-card{
+      border-radius:14px;
+      overflow:hidden;
+      width:100%;
+      max-width:520px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(15,23,42,0.03);
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(250,250,255,0.98));
+    }
+
+    /* Inputs and buttons */
+    .form-input{
+      border-radius:10px;
+      padding:0.75rem 0.9rem;
+      border:1px solid rgba(15,23,42,0.06);
+      transition: box-shadow .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease);
+      background: #fff;
+    }
+    .form-input:focus{
+      outline:none;
+      box-shadow: 0 8px 24px rgba(37,99,235,0.06);
+      border-color: var(--accent-1);
+      transform: translateY(-1px);
+    }
+    .btn-primary-solid{
+      background: linear-gradient(90deg,var(--accent-1), var(--accent-2));
+      color:#fff;
+      border:none;
+      border-radius:10px;
+      padding:0.6rem 0.9rem;
+      font-weight:600;
+      box-shadow:0 12px 30px rgba(37,99,235,0.10);
+      transition: transform .12s var(--ease), box-shadow .12s var(--ease);
+    }
+    .btn-primary-solid:hover{ transform: translateY(-2px); box-shadow:0 18px 38px rgba(37,99,235,0.14); }
+    .btn-ghost{ background:transparent; border:1px solid rgba(8,20,40,0.06); border-radius:10px; padding:0.4rem 0.7rem; }
+
+    /* Utilities */
+    .text-muted { color: var(--muted) !important; }
+    .login-footer{ color:var(--muted); margin-top:0.8rem; }
+
+    /* Animations */
+    .fade-in-up{ opacity:0; transform: translateY(8px); animation: fadeInUp .5s var(--ease) forwards; }
+    @keyframes fadeInUp{ to{ opacity:1; transform:none } }
+  </style>
 </head>
-<body class="bg-light">
-  <div class="container mt-5">
-    <div class="row justify-content-center">
-      <div class="col-md-6">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h3 class="mb-4 text-center">Customer Login</h3>
-            <form method="POST">
-              <div class="mb-3">
-                <label>Email</label>
-                <input type="email" name="email" class="form-control" required>
+<body class="app-bg">
+
+  <main class="login-page centered">
+    <div class="login-shell">
+
+      <div class="card-shade fade-in-up">
+
+        <!-- left visual panel -->
+        <div class="login-visual">
+          <div class="brand-icon-lg" aria-hidden="true"><i class="bi bi-bus-front-fill"></i></div>
+          <h2 class="visual-title">BusReserve</h2>
+          <p class="visual-sub">Smart bus reservations — fast, secure and reliable.</p>
+
+          <ul class="visual-features">
+            <li><i class="bi bi-check2-circle text-white"></i> Easy booking</li>
+            <li><i class="bi bi-check2-circle text-white"></i> Manage reservations</li>
+            <li><i class="bi bi-check2-circle text-white"></i> Secure checkout</li>
+          </ul>
+        </div>
+
+        <!-- right form panel -->
+        <div class="login-panel">
+          <div class="login-card">
+            <div class="card-body p-4 p-sm-5">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <div>
+                  <h4 class="mb-0">Customer Sign in</h4>
+                  <div class="small text-muted">Access your bookings and manage trips</div>
+                </div>
+                <div class="d-none d-md-block">
+                  <a href="{{ url_for('register') }}" class="btn btn-ghost">Create account</a>
+                </div>
               </div>
-              <div class="mb-3">
-                <label>Password</label>
-                <input type="password" name="password" class="form-control" required>
-              </div>
-              <button type="submit" class="btn btn-primary w-100">Login</button>
-            </form>
-            <p class="text-center mt-3">New user? <a href="{{ url_for('register') }}">Register here</a>.</p>
+
+              {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                  {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                      {{ message }}
+                      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                  {% endfor %}
+                {% endif %}
+              {% endwith %}
+
+              <form method="POST" novalidate>
+                <div class="mb-3">
+                  <label class="form-label visually-hidden" for="email">Email</label>
+                  <input id="email" name="email" type="email" class="form-control form-input" placeholder="Email address" required>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label visually-hidden" for="password">Password</label>
+                  <input id="password" name="password" type="password" class="form-control form-input" placeholder="Password" required>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <div class="form-check">
+                    <input id="remember" name="remember" type="checkbox" class="form-check-input" />
+                    <label for="remember" class="form-check-label small text-muted">Remember me</label>
+                  </div>
+                  <div><a class="small" href="#">Forgot?</a></div>
+                </div>
+
+                <div class="d-grid mb-3">
+                  <button type="submit" class="btn btn-primary-solid">Sign in</button>
+                </div>
+
+                <div class="text-center text-muted small mb-0">
+                  New user? <a href="{{ url_for('register') }}">Create an account</a>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
+
       </div>
+
     </div>
-  </div>
+
+    <div class="login-footer text-center text-muted small mt-3">
+      &copy; {{ current_year if current_year else 2025 }} BusReserve — secure & reliable
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

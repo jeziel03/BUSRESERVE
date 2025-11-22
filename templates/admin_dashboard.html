@@ -1,167 +1,335 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Admin Dashboard</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin • BusReserve</title>
 
-  <!-- Bootstrap -->
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-
-  <!-- Icons (optional for toggler) -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
 
   <style>
-    body {
-      font-family: "Inter", "Segoe UI", Roboto, sans-serif;
-      background-color: #f8f9fa;
+    :root{
+      --sidebar-width: 260px;
+      --sidebar-collapsed: 74px;
+      --bg-100: #f4f7fb;
+      --card-bg: #ffffff;
+      --muted: #6c757d;
+      --accent-600: #2563eb;
+      --accent-700: #1e40af;
+      --glass: rgba(255,255,255,0.9);
+      --shadow-soft: 0 10px 30px rgba(20,30,60,0.06);
+      --radius: 12px;
+      --success: #16a34a;
+      --danger: #ef4444;
+      --text: #0f1724;
+      --max-width: 1280px;
+      --ease: cubic-bezier(.2,.9,.3,1);
     }
 
-    /* Sidebar Styles */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, var(--bg-100) 0%, #ffffff 60%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+    }
+
+    /* Sidebar */
     .sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 100%;
-      width: 250px;
-      background-color: #212529;
-      color: #fff;
-      transition: all 0.3s ease;
-      z-index: 1050;
-      padding-top: 1rem;
+      position:fixed;
+      left:0; top:0; bottom:0;
+      width:var(--sidebar-width);
+      padding:1.1rem 0.9rem;
+      background: linear-gradient(180deg,#04203b 0%, #0b3a5e 100%);
+      color:#eaf2ff;
+      overflow:auto;
+      box-shadow: 4px 0 30px rgba(6,18,36,0.08);
+      transition: width .28s var(--ease), transform .28s var(--ease);
+      z-index:1050;
+    }
+    body.sidebar-collapsed .sidebar{ width:var(--sidebar-collapsed); }
+
+    .sidebar .brand{ display:flex;align-items:center;gap:0.6rem;padding:0.3rem 0.25rem;margin-bottom:1rem; }
+    .brand .logo{
+      width:46px;height:46px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#06b6d4,#4f46e5);font-size:1.1rem;color:white;box-shadow:0 8px 30px rgba(3,7,18,0.25);
+    }
+    .brand .title{ font-weight:700;font-size:1.02rem;color:#f8fbff; }
+    body.sidebar-collapsed .brand .title{ display:none; }
+
+    .sidebar .section-title{
+      font-size:0.72rem;color: rgba(255,255,255,0.65);
+      margin:0.9rem 0 0.35rem 0.6rem;text-transform:uppercase;letter-spacing:0.9px;
     }
 
-    .sidebar.collapsed {
-      left: -250px;
+    .sidebar .nav-link{
+      color: rgba(255,255,255,0.92);
+      padding:0.55rem 0.6rem;margin:0.18rem 0;border-radius:10px;display:flex;align-items:center;gap:0.75rem;
+      transition: background .18s var(--ease), transform .18s var(--ease), color .18s var(--ease);
+      font-size:0.95rem;text-decoration:none;
+    }
+    .sidebar .nav-link .bi { font-size:1.05rem; opacity:0.95; }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active{
+      background: rgba(255,255,255,0.06); transform: translateX(6px); color: #fff; text-decoration:none;
+    }
+    body.sidebar-collapsed .sidebar .nav-link .text { display:none; }
+
+    /* Main content */
+    .main-content{
+      margin-left:var(--sidebar-width);
+      transition: margin-left .28s var(--ease);
+      min-height:100vh;
+      padding:1.4rem 1.6rem;
+      max-width:var(--max-width);
+      margin-right:auto;
+    }
+    body.sidebar-collapsed .main-content{ margin-left:var(--sidebar-collapsed); }
+
+    /* Topbar */
+    .topbar{ display:flex; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+    .topbar .left{ display:flex; gap:0.8rem; align-items:center; }
+    .btn-icon { width:44px; height:44px; border-radius:10px; display:inline-flex;align-items:center;justify-content:center; border:1px solid rgba(15,23,42,0.04); background:white; color:var(--accent-700); }
+    .search {
+      min-width:300px; max-width:540px; display:flex; align-items:center; gap:0.6rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(250,250,255,0.96));
+      border-radius:10px; padding:0.34rem 0.6rem; box-shadow:var(--shadow-soft); border:1px solid rgba(8,20,40,0.03);
+    }
+    .search input{ border:none; outline:none; width:100%; padding:0.45rem 0; background:transparent; }
+
+    .top-actions{ display:flex; gap:0.6rem; align-items:center; }
+
+    .badge-dot{ position:relative; }
+    .badge-dot .count{ position:absolute; right:-6px; top:-6px; font-size:0.65rem; background:var(--danger); color:white; padding:0.18rem 0.34rem; border-radius:999px; box-shadow:0 6px 14px rgba(239,68,68,0.12); }
+
+    /* Stats */
+    .stats { display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; margin-bottom:1rem; }
+    .stat-card{ background:var(--card-bg); padding:0.9rem; border-radius:12px; box-shadow:var(--shadow-soft); border:1px solid rgba(15,23,42,0.03); transition: transform .18s var(--ease), box-shadow .18s var(--ease); }
+    .stat-card:hover{ transform: translateY(-6px); box-shadow: 0 20px 40px rgba(12,20,40,0.06); }
+    .stat-card .value{ font-weight:800; font-size:1.2rem; }
+    .stat-card .label{ color:var(--muted); font-size:0.86rem; }
+
+    /* Form card */
+    .form-inline .form-control{ border-radius:10px; padding:0.6rem 0.75rem; }
+    .form-inline .btn{ border-radius:10px; padding:0.5rem 0.75rem; }
+
+    /* Table styling */
+    .table thead th{ border-bottom: 2px solid rgba(15,23,42,0.04); background:transparent; }
+    .table tbody tr:hover{ background: rgba(13,110,253,0.02); }
+    .avatar{ width:40px;height:40px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:white;font-weight:700; }
+
+    /* Buttons */
+    .btn-primary-solid{ background: linear-gradient(90deg,var(--accent-600),var(--accent-700)); color:white; border:none; border-radius:10px; padding:0.45rem 0.8rem; box-shadow:0 12px 30px rgba(37,99,235,0.12); }
+    .btn-ghost{ background:transparent; border:1px solid rgba(8,20,40,0.04); border-radius:10px; padding:0.38rem 0.65rem; }
+
+    .muted { color:var(--muted); }
+    .pill { padding:0.28rem 0.5rem; border-radius:999px; font-size:0.82rem; background:#f8fafc; }
+
+    /* Inline form buttons spacing */
+    .inline-form { display:inline-block; margin-left:6px; }
+    .inline-form button { margin-left:6px; }
+
+    @media (max-width:1150px){ .stats{ grid-template-columns: repeat(2,1fr); } }
+    @media (max-width:768px){
+      .search{ display:none; }
+      .stats{ grid-template-columns: 1fr; }
+      body.sidebar-collapsed .sidebar{ transform: translateX(-100%); position:fixed; }
+      body.sidebar-collapsed .main-content{ margin-left:0; }
+      .sidebar { padding-top:0.6rem; }
     }
 
-    .sidebar h4 {
-      text-align: center;
-      margin-bottom: 1.5rem;
-      font-weight: 600;
-    }
+    .fade-in-up{ opacity:0; transform: translateY(8px); animation: fadeUp .56s var(--ease) forwards; }
+    @keyframes fadeUp { to { opacity:1; transform:none; } }
 
-    .sidebar .nav-link {
-      color: #adb5bd;
-      border-radius: 4px;
-      margin: 0.2rem 1rem;
-      transition: all 0.2s ease;
-    }
-
-    .sidebar .nav-link:hover,
-    .sidebar .nav-link.active {
-      background-color: #343a40;
-      color: #fff;
-    }
-
-    /* Content Area */
-    .main-content {
-      margin-left: 250px;
-      padding: 2rem;
-      transition: margin-left 0.3s ease;
-    }
-
-    .main-content.fullwidth {
-      margin-left: 0;
-    }
-
-    /* Navbar */
-    .navbar {
-      background-color: #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-    }
-
-    /* Toggler (mobile) */
-    .sidebar-toggle {
-      display: none;
-      border: none;
-      background: none;
-      color: #333;
-      font-size: 1.5rem;
-    }
-
-    @media (max-width: 992px) {
-      .sidebar {
-        left: -250px;
-      }
-      .sidebar.show {
-        left: 0;
-      }
-      .main-content {
-        margin-left: 0;
-      }
-      .sidebar-toggle {
-        display: inline-block;
-      }
-    }
-
-    .card {
-      border: none;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-    }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0; }
   </style>
 </head>
-<body>
+<body class="{{ 'sidebar-collapsed' if request.cookies.get('sidebar_collapsed') == '1' else '' }}">
 
-  <!-- Sidebar -->
- <!-- Sidebar -->
-<div class="sidebar" id="sidebar">
-  <h4>Admin Panel</h4>
-  <nav class="nav flex-column">
-    <a class="nav-link text-white" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
-    <a class="nav-link text-white" href="{{ url_for('admin_dashboard') }}">Buses</a>
-    <a class="nav-link text-white" href="{{ url_for('admin_dashboard') }}">Bookings</a>
-    <a class="nav-link text-white" href="{{ url_for('admin_dashboard') }}">Reports</a>
-    <a class="nav-link text-white" href="{{ url_for('admin_settings') }}">Settings</a>
-  </nav>
-</div>
+  <!-- Hidden logout form (POST) - used by dropdown and sidebar -->
+  <form id="logoutForm" action="{{ url_for('admin_logout') }}" method="post" class="d-none" aria-hidden="true"></form>
 
+  <!-- Sidebar (profile block removed because it had no function) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo"><i class="bi bi-bus-front"></i></div>
+      <div class="title">BusReserve Admin</div>
+    </div>
 
-  <!-- Main Content -->
+    <div class="px-2">
+      <div class="section-title">Management</div>
+      <nav class="nav flex-column mb-2">
+        <a class="nav-link {% if active=='dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-speedometer2"></i>
+          <span class="text">Dashboard</span>
+        </a>
+
+        <a class="nav-link {% if active=='buses' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-bus-front"></i>
+          <span class="text">Buses</span>
+        </a>
+
+        <a class="nav-link {% if active=='bookings' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-journal-check"></i>
+          <span class="text">Bookings</span>
+        </a>
+
+        <a class="nav-link {% if active=='reports' %}active{% endif %}" href="{{ url_for('admin_settings') }}">
+          <i class="bi bi-graph-up"></i>
+          <span class="text">Reports</span>
+        </a>
+
+        <a class="nav-link {% if active=='settings' %}active{% endif %}" href="{{ url_for('admin_settings') }}">
+          <i class="bi bi-gear"></i>
+          <span class="text">Settings</span>
+        </a>
+      </nav>
+
+      <div class="section-title">Quick</div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+          <i class="bi bi-plus-lg"></i>
+          <span class="text">Add Bus</span>
+        </a>
+
+        <!-- Sidebar sign-out triggers the hidden POST form -->
+        <a class="nav-link" href="#" onclick="event.preventDefault(); document.getElementById('logoutForm').submit();">
+          <i class="bi bi-box-arrow-right"></i>
+          <span class="text">Sign out</span>
+        </a>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- Main content -->
   <div class="main-content" id="main-content">
+    <div class="topbar fade-in-up">
+      <div class="left">
+        <button class="btn btn-ghost d-inline-flex align-items-center" id="sidebarToggle" aria-label="Toggle sidebar">
+          <i class="bi bi-list"></i>
+        </button>
 
-    <!-- Navbar -->
-    <nav class="navbar navbar-light mb-4 px-3 rounded">
-      <div class="container-fluid justify-content-between">
-        <div class="d-flex align-items-center gap-2">
-          <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
-          <span class="navbar-brand mb-0 h5">Admin Dashboard</span>
+        <div class="search shadow-sm" role="search" aria-label="Search">
+          <i class="bi bi-search text-muted"></i>
+          <input type="search" placeholder="Search buses, bookings or passengers..." aria-label="Search" />
         </div>
-        <a href="{{ url_for('admin_logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
       </div>
-    </nav>
 
-    <!-- Flash Messages -->
+      <div class="top-actions">
+        <button class="btn btn-icon badge-dot" title="Notifications" type="button">
+          <i class="bi bi-bell"></i>
+          <span class="count">{{ notifications_count if notifications_count is defined else 0 }}</span>
+        </button>
+
+        <div class="dropdown">
+          <button class="btn btn-ghost dropdown-toggle" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+            <li><a class="dropdown-item" href="{{ url_for('profile') }}">Profile</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('admin_settings') }}">Settings</a></li>
+            <li><hr class="dropdown-divider"></li>
+
+            <!-- Sign out uses the same POST logout form -->
+            <li>
+              <a class="dropdown-item text-danger" href="#" onclick="event.preventDefault(); document.getElementById('logoutForm').submit();">
+                Sign out
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
+        <div class="mb-3">
         {% for category, message in messages %}
           <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
             {{ message }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
           </div>
         {% endfor %}
+        </div>
       {% endif %}
     {% endwith %}
+
+    <!-- Stats -->
+    <section class="stats">
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="label">Total Buses</div>
+            <div class="value">{{ total_buses if total_buses is defined else (buses|length if buses is defined else 0) }}</div>
+          </div>
+          <div class="pill">Fleet</div>
+        </div>
+        <div class="small muted mt-2">Active buses on routes</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="label">Bookings</div>
+            <div class="value">{{ total_bookings if total_bookings is defined else (bookings|length if bookings is defined else 0) }}</div>
+          </div>
+          <div class="pill">Today</div>
+        </div>
+        <div class="small muted mt-2">Confirmed & pending</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="label">Revenue</div>
+            <div class="value">₱{{ "%.2f"|format(total_revenue if total_revenue is defined else 0) }}</div>
+          </div>
+          <div class="pill">Monthly</div>
+        </div>
+        <div class="small muted mt-2">Collected amount</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="label">Pending</div>
+            <div class="value">{{ pending_count if pending_count is defined else 0 }}</div>
+          </div>
+          <div class="pill">Action</div>
+        </div>
+        <div class="small muted mt-2">Needs review</div>
+      </div>
+    </section>
 
     <!-- Add New Bus -->
     <div class="card mb-4">
       <div class="card-body">
-        <h4>Add New Bus</h4>
-        <form method="POST" class="row g-3">
-          <div class="col-md-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="mb-0">Add New Bus</h5>
+          <small class="muted">Create bus quickly</small>
+        </div>
+        <form method="POST" class="row g-2 form-inline">
+          <input type="hidden" name="_action" value="add_bus" />
+          <div class="col-sm-6 col-md-3">
             <input type="text" name="bus_type" class="form-control" placeholder="Bus Type (e.g., Volvo)" required />
           </div>
-          <div class="col-md-3">
+          <div class="col-sm-6 col-md-3">
             <input type="text" name="destination" class="form-control" placeholder="Destination" required />
           </div>
-          <div class="col-md-2">
+          <div class="col-sm-6 col-md-2">
             <input type="number" name="seats" class="form-control" placeholder="Seats" min="1" required />
           </div>
-          <div class="col-md-2">
+          <div class="col-sm-6 col-md-2">
             <input type="number" step="0.01" name="price" class="form-control" placeholder="Price per Seat" min="0" required />
           </div>
-          <div class="col-md-2">
-            <button type="submit" class="btn btn-success w-100">Add Bus</button>
+          <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary-solid">Add Bus</button>
           </div>
         </form>
       </div>
@@ -170,7 +338,11 @@
     <!-- Available Buses -->
     <div class="card mb-4">
       <div class="card-body">
-        <h4>Available Buses</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Available Buses</h5>
+          <div class="muted small">Latest entries</div>
+        </div>
+
         <div class="table-responsive">
           <table class="table table-hover align-middle">
             <thead class="table-light">
@@ -179,22 +351,39 @@
                 <th>Bus Type</th>
                 <th>Destination</th>
                 <th>Seats</th>
-                <th>Booked Seats</th>
-                <th>Price per Seat</th>
+                <th>Booked</th>
+                <th>Price</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody>
               {% for bus in buses %}
               <tr>
-                <td>{{ bus.id }}</td>
-                <td>{{ bus.bus_type }}</td>
+                <td class="text-muted">{{ bus.id }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="avatar" style="background:linear-gradient(135deg,#60a5fa,#7c3aed);">
+                      {{ bus.bus_type[0]|upper if bus.bus_type else 'B' }}
+                    </div>
+                    <div>
+                      <div style="font-weight:700">{{ bus.bus_type }}</div>
+                      <div class="small muted">Route: {{ bus.route if bus.route is defined else '—' }}</div>
+                    </div>
+                  </div>
+                </td>
                 <td>{{ bus.destination }}</td>
                 <td>{{ bus.seats }}</td>
                 <td>{{ bus.booked_seats }}</td>
-                <td>${{ "%.2f"|format(bus.price) }}</td>
+                <td>₱{{ "%.2f"|format(bus.price) }}</td>
+                <td class="text-end">
+                  <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-ghost">Edit</a>
+
+                  <a href="#" class="btn btn-sm btn-danger"
+                     onclick="return confirm('Delete this bus? This UI does not currently implement delete.');">Delete</a>
+                </td>
               </tr>
               {% else %}
-              <tr><td colspan="6" class="text-center text-muted">No buses added yet.</td></tr>
+              <tr><td colspan="7" class="text-center muted">No buses added yet.</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -203,68 +392,109 @@
     </div>
 
     <!-- Bookings -->
-    <div class="card mb-4">
+    <div class="card mb-5">
       <div class="card-body">
-        <h4>Bookings</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Bookings</h5>
+          <div class="muted small">Recent reservations</div>
+        </div>
+
         <div class="table-responsive">
           <table class="table table-striped align-middle">
             <thead class="table-light">
               <tr>
+                <th>Booking ID</th>
                 <th>Passenger</th>
                 <th>Bus Type</th>
                 <th>Destination</th>
                 <th>Price</th>
-                <th>Payment Method</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
               </tr>
             </thead>
-           <tbody>
-  {% for booking in bookings %}
-  <tr>
-    <td>{{ booking.id }}</td>
-    <td>{{ booking.passenger_name }}</td>
-    <td>{{ booking.bus_type }}</td>
-    <td>{{ booking.destination }}</td>
-    <td>${{ "%.2f"|format(booking.price) }}</td>
-    <td>{{ booking.payment_method }}</td>
-    <td>
-      {% if booking.confirmed %}
-        <span class="badge bg-success">Confirmed</span>
-      {% else %}
-        <span class="badge bg-warning text-dark">Pending</span>
-      {% endif %}
-    </td>
-    <td>
-      {% if not booking.confirmed %}
-        <a href="{{ url_for('admin_confirm_booking', booking_id=booking.id) }}"
-           class="btn btn-sm btn-success"
-           onclick="return confirm('Confirm this booking?');">Confirm</a>
-      {% else %}
-        <button class="btn btn-sm btn-outline-secondary" disabled>Confirmed</button>
-      {% endif %}
-    </td>
-  </tr>
-  {% else %}
-  <tr><td colspan="8" class="text-center text-muted">No bookings yet.</td></tr>
-  {% endfor %}
-</tbody>
+            <tbody>
+              {% for booking in bookings %}
+              <tr>
+                <td class="text-muted">{{ booking.id }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="avatar" style="background:linear-gradient(135deg,#fb7185,#f97316);">
+                      {{ booking.passenger_name[0]|upper if booking.passenger_name else 'P' }}
+                    </div>
+                    <div>
+                      <div style="font-weight:700">{{ booking.passenger_name }}</div>
+                      <div class="small muted">Contact: {{ booking.contact if booking.contact is defined else '—' }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>{{ booking.bus_type }}</td>
+                <td>{{ booking.destination }}</td>
+                <td>₱{{ "%.2f"|format(booking.price) }}</td>
+                <td>{{ booking.payment_method if booking.payment_method else '—' }}</td>
+                <td>
+                  {% if booking.confirmed %}
+                    <span class="badge bg-success">Confirmed</span>
+                    {% if booking.approved_at %}
+                      <div class="small muted">at {{ booking.approved_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                    {% endif %}
+                  {% elif booking.rejected %}
+                    <span class="badge bg-danger">Rejected</span>
+                    {% if booking.rejected_at %}
+                      <div class="small muted">at {{ booking.rejected_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                    {% endif %}
+                  {% else %}
+                    <span class="badge bg-warning text-dark">Pending</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  {% if (not booking.confirmed) and (not booking.rejected) %}
+                    <!-- Approve form (POST) -->
+                    <form action="{{ url_for('admin_approve_booking', booking_id=booking.id) }}" method="post" class="inline-form" style="display:inline-block;">
+                      <button type="submit" class="btn btn-sm btn-primary-solid" onclick="return confirm('Confirm this booking?');">Confirm</button>
+                    </form>
 
+                    <!-- Reject form (POST) -->
+                    <form action="{{ url_for('admin_reject_booking', booking_id=booking.id) }}" method="post" class="inline-form" style="display:inline-block;">
+                      <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Reject this booking?');">Reject</button>
+                    </form>
+                  {% elif booking.confirmed %}
+                    <button class="btn btn-sm btn-ghost" disabled>Confirmed</button>
+                  {% else %}
+                    <span class="badge bg-danger">Rejected</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="8" class="text-center muted">No bookings yet.</td></tr>
+              {% endfor %}
+            </tbody>
           </table>
         </div>
       </div>
     </div>
 
+    <footer class="mt-4 mb-3 small muted text-center">
+      &copy; {{ current_year if current_year else 2025 }} BusReserve • Admin Panel
+    </footer>
   </div>
 
-  <!-- Bootstrap & Sidebar Script -->
+  <!-- Bootstrap JS (keeps dropdowns/tooltips working) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-  <script>
-    const sidebar = document.getElementById('sidebar');
-    const sidebarToggle = document.getElementById('sidebarToggle');
-    const mainContent = document.getElementById('main-content');
 
-    sidebarToggle.addEventListener('click', () => {
-      sidebar.classList.toggle('show');
-    });
+  <!-- Small inline script: sidebar toggle + cookie persistence -->
+  <script>
+    (function () {
+      const body = document.body;
+      const toggle = document.getElementById('sidebarToggle');
+      toggle && toggle.addEventListener('click', function () {
+        const collapsed = body.classList.toggle('sidebar-collapsed');
+        try { document.cookie = 'sidebar_collapsed=' + (collapsed ? '1' : '0') + ';path=/;max-age=' + (60*60*24*7); } catch(e) {}
+      });
+      toggle && toggle.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle.click(); }
+      });
+    })();
   </script>
 </body>
 </html>

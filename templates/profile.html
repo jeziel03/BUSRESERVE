@@ -1,157 +1,320 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{{ customer.name }}'s Profile</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{{ customer.name if customer and customer.name else 'Profile' }} • BusReserve</title>
 
-  <!-- Bootstrap -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
 
   <style>
-    body {
-      background-color: #f8f9fa;
-      font-family: "Inter", "Segoe UI", Roboto, sans-serif;
+    :root{
+      --max-width:1200px;
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --muted:#6c757d;
+      --accent-1:#2563eb;
+      --accent-2:#4f46e5;
+      --radius:12px;
+      --shadow: 0 10px 35px rgba(16,24,40,0.06);
+      --ease: cubic-bezier(.2,.9,.3,1);
     }
-    .profile-header {
-      background: linear-gradient(135deg, #007bff, #0056b3);
-      color: white;
-      padding: 2rem 1rem;
-      border-radius: 10px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, var(--bg) 0%, #ffffff 60%);
+      color: #0f1724;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
     }
-    .card {
-      border: none;
-      border-radius: 8px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+
+    .page {
+      max-width: var(--max-width);
+      margin: 1.5rem auto;
+      padding: 0 1rem;
     }
-    .btn-book {
-      background-color: #007bff;
-      color: white;
-      font-weight: 500;
+
+    /* topbar */
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:1rem;
+      margin-bottom:1.25rem;
     }
-    .btn-book:hover {
-      background-color: #0056b3;
+    .topbar .brand {
+      display:flex; align-items:center; gap:0.75rem;
     }
-    .table thead {
-      background-color: #f1f3f5;
-      font-weight: 600;
+    .brand .logo {
+      width:44px;height:44px;border-radius:10px; display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,var(--accent-1),var(--accent-2)); color:white; box-shadow:0 8px 22px rgba(37,99,235,0.12);
+      font-weight:700;
     }
-    footer {
-      text-align: center;
-      padding: 2rem 0;
-      color: #6c757d;
+    .brand .title { font-weight:700; font-size:1.05rem; }
+
+    .top-actions { display:flex; gap:0.6rem; align-items:center; }
+
+    /* profile header */
+    .profile-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:1rem;
+      background: linear-gradient(135deg, rgba(37,99,235,0.95), rgba(79,70,229,0.95));
+      color:#fff;
+      padding:1rem 1.15rem;
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom:1.25rem;
     }
+    .profile-left{ display:flex; align-items:center; gap:1rem; }
+    .avatar{
+      width:76px; height:76px; border-radius:14px; display:flex; align-items:center; justify-content:center;
+      background:linear-gradient(135deg,#06b6d4,#2563eb); color:white; font-weight:700; font-size:1.4rem;
+      box-shadow: 0 10px 28px rgba(3,7,18,0.18);
+    }
+    .profile-meta h1{ margin:0; font-size:1.25rem; }
+    .profile-meta p{ margin:0.15rem 0 0; opacity:0.95; }
+
+    .profile-stats{ display:flex; gap:0.6rem; align-items:center; }
+    .stat{
+      background: rgba(255,255,255,0.08);
+      padding:0.45rem 0.9rem;
+      border-radius:10px;
+      text-align:center;
+      min-width:88px;
+    }
+    .stat .num{ font-weight:700; color:#fff; }
+    .stat .label{ font-size:0.85rem; color:rgba(255,255,255,0.85); }
+
+    /* layout columns */
+    .grid{ display:grid; grid-template-columns: 1fr 360px; gap:1rem; align-items:start; }
+    @media (max-width:992px){ .grid{ grid-template-columns: 1fr; } .profile-stats{ justify-content:flex-start; } }
+
+    /* cards */
+    .card{
+      border-radius:12px; background:var(--surface); box-shadow: var(--shadow); border:none;
+    }
+    .card .card-body{ padding:1rem; }
+
+    /* bookings table */
+    .table thead th{ border-bottom:2px solid rgba(15,23,42,0.04); background:transparent; }
+    .table tbody tr:hover{ background: rgba(13,110,253,0.02); }
+
+    .badge-pending { background:#fff3cd; color:#927800; }
+    .badge-confirmed { background:#d1fae5; color:#065f46; }
+    .badge-rejected { background:#fee2e2; color:#991b1b; }
+
+    /* feedback list */
+    .feedback-item{
+      border-radius:10px; padding:0.65rem; background:#fbfbff; margin-bottom:0.6rem; border:1px solid rgba(15,23,42,0.03);
+    }
+
+    /* buttons */
+    .btn-primary-solid{
+      background: linear-gradient(90deg,var(--accent-1),var(--accent-2)); color:white; border:none; border-radius:10px; padding:0.45rem 0.8rem;
+      box-shadow:0 10px 26px rgba(37,99,235,0.08);
+    }
+    .btn-ghost{ background:transparent; border:1px solid rgba(8,20,40,0.06); border-radius:10px; padding:0.4rem 0.7rem; }
+
+    footer{
+      margin-top:1.25rem;
+      text-align:center;
+      color:var(--muted);
+      padding:0.75rem 0;
+    }
+
+    /* micro animations */
+    .fade-in{ opacity:0; transform:translateY(6px); animation: fadeIn .45s var(--ease) forwards; }
+    @keyframes fadeIn{ to{ opacity:1; transform:none } }
   </style>
 </head>
-
 <body>
-  <div class="container mt-4">
+  <div class="page">
 
-    <!-- Header -->
-    <div class="profile-header mb-4 d-flex justify-content-between align-items-center flex-wrap">
+    <!-- Topbar -->
+    <div class="topbar fade-in" aria-hidden="false">
+      <div class="brand">
+        <div class="logo">BR</div>
+        <div class="title">BusReserve</div>
+      </div>
+
+      <div class="top-actions">
+        <a href="{{ url_for('book') }}" class="btn btn-primary-solid d-none d-md-inline-flex align-items-center gap-2">
+          <i class="bi bi-plus-circle"></i> Book a Trip
+        </a>
+        <a href="{{ url_for('logout') }}" class="btn btn-ghost d-inline-flex align-items-center gap-2">
+          <i class="bi bi-box-arrow-right"></i> Logout
+        </a>
+      </div>
+    </div>
+
+    <!-- Profile header -->
+    <section class="profile-header fade-in" role="region" aria-label="Profile header">
+      <div class="profile-left">
+        <div class="avatar" aria-hidden="true">
+          {{ customer.name[0]|upper if customer and customer.name else 'U' }}
+        </div>
+
+        <div class="profile-meta">
+          <h1>{{ customer.name if customer and customer.name else 'User' }}</h1>
+          <p>{{ customer.email if customer and customer.email else '' }}</p>
+          <div class="small mt-1">Member since {{ customer.joined.strftime('%b %Y') if customer and customer.joined else '—' }}</div>
+        </div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="stat">
+          <div class="num">{{ bookings|length if bookings is defined else 0 }}</div>
+          <div class="label">Bookings</div>
+        </div>
+        <div class="stat">
+          <div class="num">₱{{ '%.2f'|format(bookings|selectattr('confirmed')|select|map(attribute='price')|sum) if bookings is defined else '0.00' }}</div>
+          <div class="label">Spent</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main grid -->
+    <div class="grid">
+
+      <!-- Left: Trips -->
       <div>
-        <h2>Welcome, {{ customer.name }}!</h2>
-        <p class="mb-0">Manage your travels, view your bookings, and share your experience.</p>
-      </div>
-      <a href="{{ url_for('book') }}" class="btn btn-book mt-3 mt-md-0">
-        <i class="bi bi-plus-circle me-1"></i> Book a Trip
-      </a>
-    </div>
+        <div class="card mb-3 fade-in">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>My Trips</h5>
+              <small class="text-muted">{{ bookings|length if bookings is defined else 0 }} total</small>
+            </div>
 
-    <!-- Flash messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        {% for category, message in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            {% if bookings %}
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Destination</th>
+                      <th>Bus</th>
+                      <th>Price</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th class="text-end">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                      <td>{{ booking.destination }}</td>
+                      <td>{{ booking.bus_type }}</td>
+                      <td>₱{{ "%.2f"|format(booking.price) }}</td>
+                      <td>
+                        {% if booking.date %}
+                          {{ booking.date.strftime("%b %d, %Y %H:%M") }}
+                        {% else %}
+                          -
+                        {% endif %}
+                      </td>
+                      <td>
+                        {% if booking.confirmed %}
+                          <span class="badge badge-confirmed px-2 py-1">Confirmed</span>
+                        {% elif booking.rejected %}
+                          <span class="badge badge-rejected px-2 py-1">Rejected</span>
+                        {% else %}
+                          <span class="badge badge-pending px-2 py-1">Pending</span>
+                        {% endif %}
+                      </td>
+                      <td class="text-end">
+                        {% if not booking.confirmed and not booking.rejected %}
+                          <a href="{{ url_for('confirm_booking', bus_id=booking.bus_id) }}" class="btn btn-sm btn-primary-solid">View</a>
+                        {% else %}
+                          <button class="btn btn-sm btn-ghost" disabled>View</button>
+                        {% endif %}
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p class="text-muted mb-0">You haven't made any bookings yet. Use the "Book a Trip" button to get started.</p>
+            {% endif %}
           </div>
-        {% endfor %}
-      {% endif %}
-    {% endwith %}
+        </div>
 
-    <!-- Travel History -->
-    <div class="card mb-4">
-      <div class="card-body">
-        <h4 class="mb-3"><i class="bi bi-bus-front me-2 text-primary"></i>My Past Travels</h4>
-        {% if bookings %}
-          <div class="table-responsive">
-            <table class="table table-hover align-middle">
-              <thead>
-                <tr>
-                  <th>Destination</th>
-                  <th>Bus Type</th>
-                  <th>Price</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for booking in bookings %}
-                <tr>
-                  <td>{{ booking.destination }}</td>
-                  <td>{{ booking.bus_type }}</td>
-                  <td>${{ "%.2f"|format(booking.price) }}</td>
-                  <td>{{ booking.date.strftime("%b %d, %Y") }}</td>
-                  <td>
-                    {% if booking.confirmed %}
-                      <span class="badge bg-success">Confirmed</span>
-                    {% else %}
-                      <span class="badge bg-warning text-dark">Upcoming</span>
-                    {% endif %}
-                  </td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
+        <!-- Feedback history -->
+        <div class="card mb-3 fade-in">
+          <div class="card-body">
+            <h5 class="mb-3"><i class="bi bi-chat-left-quote me-2 text-primary"></i>Your Feedback</h5>
+            {% if feedbacks %}
+              {% for fb in feedbacks %}
+                <div class="feedback-item">
+                  <div class="d-flex justify-content-between">
+                    <div>{{ fb.message }}</div>
+                    <div class="small text-muted">
+                      {% if fb.date %}
+                        {{ fb.date.strftime('%b %d, %Y') }}
+                      {% else %}
+                        -
+                      {% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="text-muted mb-0">No feedback submitted yet.</p>
+            {% endif %}
           </div>
-        {% else %}
-          <p class="text-muted mb-0">You haven't made any bookings yet.</p>
-        {% endif %}
+        </div>
       </div>
-    </div>
 
-    <!-- Feedback -->
-    <div class="card mb-4">
-      <div class="card-body">
-        <h4 class="mb-3"><i class="bi bi-chat-left-dots me-2 text-primary"></i>Share Your Feedback</h4>
-        <form method="POST" action="{{ url_for('profile') }}">
-          <div class="mb-3">
-            <textarea name="feedback" class="form-control" rows="4" placeholder="Write your feedback..." required></textarea>
+      <!-- Right: Actions & account -->
+      <aside>
+        <div class="card mb-3 fade-in">
+          <div class="card-body">
+            <h6 class="mb-3">Quick Actions</h6>
+            <a href="{{ url_for('book') }}" class="btn btn-primary-solid w-100 mb-2 d-flex align-items-center justify-content-center gap-2">
+              <i class="bi bi-plus-circle"></i> Book a Trip
+            </a>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2">
+              <i class="bi bi-box-arrow-right"></i> Logout
+            </a>
           </div>
-          <button type="submit" class="btn btn-primary">Submit Feedback</button>
-        </form>
+        </div>
 
-        {% if feedbacks %}
-          <hr />
-          <h5 class="mt-4 mb-3">Your Previous Feedback</h5>
-          <ul class="list-group">
-            {% for fb in feedbacks %}
-              <li class="list-group-item">
-                <i class="bi bi-chat-quote text-primary me-2"></i>{{ fb.message }}
-                <br><small class="text-muted">Submitted on {{ fb.date.strftime("%b %d, %Y") }}</small>
-              </li>
-            {% endfor %}
-          </ul>
-        {% endif %}
-      </div>
+        <div class="card mb-3 fade-in">
+          <div class="card-body">
+            <h6 class="mb-3">Account</h6>
+            <p class="small text-muted mb-1">Email</p>
+            <div class="mb-3">{{ customer.email if customer and customer.email else '—' }}</div>
+            <p class="small text-muted mb-1">Member since</p>
+            <div class="mb-2">{{ customer.joined.strftime('%b %Y') if customer and customer.joined else '—' }}</div>
+          </div>
+        </div>
+
+        <div class="card fade-in">
+          <div class="card-body">
+            <h6 class="mb-3">Leave feedback</h6>
+            <form method="POST" action="{{ url_for('profile') }}">
+              <div class="mb-2">
+                <textarea name="feedback" class="form-control" rows="4" placeholder="Write your feedback..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary-solid w-100">Submit Feedback</button>
+            </form>
+          </div>
+        </div>
+      </aside>
     </div>
 
-    <!-- Logout -->
-    <div class="text-end mb-4">
-      <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">
-        <i class="bi bi-box-arrow-right me-1"></i> Logout
-      </a>
-    </div>
-
+    <footer>
+      &copy; {{ current_year if current_year else 2025 }} BusReserve — All Rights Reserved.
+    </footer>
   </div>
 
-  <footer>
-    &copy; {{ current_year }} TravelMate — All Rights Reserved.
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

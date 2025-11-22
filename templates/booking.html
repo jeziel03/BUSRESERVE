@@ -1,37 +1,198 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Book Your Seat</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Book • BusReserve</title>
+
+  <!-- Fonts & Bootstrap -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- Inline styles to make booking page match admin/login/profile design -->
+  <style>
+    :root{
+      --bg-start: #f4f7fb;
+      --bg-end: #ffffff;
+      --accent-1: #2563eb;
+      --accent-2: #4f46e5;
+      --muted: #6b7280;
+      --card-bg: #ffffff;
+      --radius: 12px;
+      --shadow-soft: 0 10px 30px rgba(16,24,40,0.06);
+      --ease: cubic-bezier(.2,.9,.3,1);
+      --max-width: 1200px;
+      --text: #0f1724;
+    }
+
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, var(--bg-start) 0%, var(--bg-end) 60%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .page {
+      max-width: var(--max-width);
+      margin: 2.0rem auto;
+      padding: 0 1rem;
+    }
+
+    .page-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:1rem;
+      margin-bottom:1.25rem;
+    }
+    .brand {
+      display:flex; align-items:center; gap:0.75rem;
+    }
+    .brand-icon{
+      width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+      background: linear-gradient(135deg,var(--accent-1),var(--accent-2)); color:white; box-shadow:0 8px 22px rgba(37,99,235,0.12);
+      font-weight:700;
+    }
+    .page-title{ font-weight:700; font-size:1.15rem; }
+
+    .controls { display:flex; gap:0.5rem; align-items:center; }
+
+    /* Grid of bus cards */
+    .buses-grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap:1rem;
+    }
+
+    .bus-card{
+      background:var(--card-bg);
+      border-radius:12px;
+      padding:1rem;
+      box-shadow:var(--shadow-soft);
+      border:1px solid rgba(15,23,42,0.03);
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      transition: transform .18s var(--ease), box-shadow .18s var(--ease);
+    }
+    .bus-card:hover{ transform: translateY(-6px); box-shadow: 0 20px 40px rgba(12,20,40,0.06); }
+
+    .bus-type { font-weight:700; font-size:1rem; }
+    .bus-meta { color:var(--muted); font-size:0.92rem; margin-top:0.25rem; }
+
+    .seat-count { font-weight:700; color:var(--accent-1); }
+
+    .price {
+      font-weight:800; font-size:1.12rem; color:var(--accent-2);
+    }
+
+    .availability {
+      display:inline-flex; align-items:center; gap:0.5rem; padding:0.28rem 0.6rem; border-radius:999px;
+      background: rgba(37,99,235,0.08); color:var(--accent-1); font-weight:600; font-size:0.86rem;
+    }
+
+    .card-footer {
+      margin-top:1rem;
+      display:flex;
+      gap:0.5rem;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .btn-book { padding:0.5rem 0.75rem; border-radius:10px; }
+
+    .empty-state {
+      text-align:center;
+      padding:2rem;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(250,250,255,0.9));
+      box-shadow:var(--shadow-soft);
+      color:var(--muted);
+    }
+
+    .small-muted { color:var(--muted); font-size:0.9rem; }
+
+    @media (max-width:480px){
+      .page { margin:1rem 0; }
+    }
+  </style>
 </head>
 <body>
-  <div class="container mt-4">
-    <h2>Available Buses for Booking</h2>
-    <a href="{{ url_for('landing') }}" class="btn btn-secondary mb-3">Back to Home</a>
-
-    {% if buses %}
-    <div class="row">
-      {% for bus in buses %}
-      <div class="col-md-4 mb-4">
-        <div class="card shadow-sm">
-          <div class="card-body">
-            <h5 class="card-title">{{ bus.bus_type }}</h5>
-            <p class="card-text">
-              Destination: <strong>{{ bus.destination }}</strong><br />
-              Seats Available: <strong>{{ bus.seats - bus.booked_seats }}</strong><br />
-              Price per Seat: <strong>${{ "%.2f"|format(bus.price) }}</strong>
-            </p>
-            <a href="{{ url_for('confirm_booking', bus_id=bus.id) }}" class="btn btn-primary">Book Now</a>
-          </div>
+  <div class="page">
+    <header class="page-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true"><i class="bi bi-bus-front-fill"></i></div>
+        <div>
+          <div class="page-title">Available Buses</div>
+          <div class="small-muted">Choose a trip and reserve your seat</div>
         </div>
       </div>
-      {% endfor %}
-    </div>
+
+      <div class="controls">
+        <a href="{{ url_for('landing') }}" class="btn btn-ghost">Back to Home</a>
+        <a href="{{ url_for('book') }}" class="btn btn-primary-solid">Refresh</a>
+      </div>
+    </header>
+
+    {% if buses %}
+      <div class="buses-grid">
+        {% for bus in buses %}
+          {% set seats_left = (bus.seats - bus.booked_seats) %}
+          <article class="bus-card" aria-labelledby="bus-{{ bus.id }}">
+            <div>
+              <div id="bus-{{ bus.id }}" class="bus-type">{{ bus.bus_type }}</div>
+              <div class="bus-meta mt-1">
+                Destination: <strong>{{ bus.destination }}</strong>
+                <div class="mt-1 small-muted">Route: {{ bus.route if bus.route is defined else '—' }}</div>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="availability" aria-hidden="true">
+                  <i class="bi bi-people-fill"></i>
+                  {% if seats_left > 0 %}
+                    <span>{{ seats_left }} seats</span>
+                  {% else %}
+                    <span>Full</span>
+                  {% endif %}
+                </div>
+
+                <div class="text-end">
+                  <div class="price">₱{{ "%.2f"|format(bus.price) }}</div>
+                  <div class="small-muted">per seat</div>
+                </div>
+              </div>
+
+              <div class="card-footer">
+                <div class="small-muted">Seats: {{ bus.seats }}</div>
+
+                {% if seats_left > 0 %}
+                  <a href="{{ url_for('confirm_booking', bus_id=bus.id) }}" class="btn btn-primary-solid btn-book">Book Now</a>
+                {% else %}
+                  <button class="btn btn-outline-secondary btn-book" disabled>Sold out</button>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
     {% else %}
-      <p class="alert alert-warning">No buses available for booking currently.</p>
+      <div class="empty-state mt-3">
+        <h5 class="mb-2">No buses available</h5>
+        <p class="mb-0">There are no available buses for the selected criteria right now. Try changing date or destination, or check back later.</p>
+      </div>
     {% endif %}
+
+    <footer class="mt-4 small-muted text-center">
+      &copy; {{ current_year if current_year else 2025 }} BusReserve
+    </footer>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

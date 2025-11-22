@@ -1,23 +1,283 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session, flash, g
 from datetime import datetime
+import sqlite3
+import os
 
 app = Flask(__name__)
 app.secret_key = 'secret123'
 
-buses = []
-bookings = []
-feedbacks = []
-users = []  # store registered users as dicts
+# Database file
+DATABASE = os.path.join(os.path.dirname(__file__), 'busreserve.db')
 
+# Admin credentials (kept simple for demo)
 ADMIN_USERNAME = 'admin'
 ADMIN_PASSWORD = 'password'
+
+
+# -------------------------
+# Database helpers
+# -------------------------
+def get_db():
+    if 'db' not in g:
+        conn = sqlite3.connect(DATABASE, detect_types=sqlite3.PARSE_DECLTYPES | sqlite3.PARSE_COLNAMES)
+        conn.row_factory = sqlite3.Row
+        g.db = conn
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(exc):
+    db = g.pop('db', None)
+    if db is not None:
+        db.close()
+
+
+def init_db():
+    """Create tables if they don't exist."""
+    db = sqlite3.connect(DATABASE)
+    cur = db.cursor()
+    cur.executescript("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS buses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bus_type TEXT NOT NULL,
+        destination TEXT NOT NULL,
+        seats INTEGER NOT NULL,
+        price REAL NOT NULL,
+        booked_seats INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS bookings (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bus_id INTEGER NOT NULL,
+        bus_type TEXT NOT NULL,
+        destination TEXT NOT NULL,
+        price REAL NOT NULL,
+        passenger_name TEXT NOT NULL,
+        payment_method TEXT,
+        date TEXT NOT NULL,
+        confirmed INTEGER NOT NULL DEFAULT 0,
+        rejected INTEGER NOT NULL DEFAULT 0,
+        approved_at TEXT,
+        rejected_at TEXT,
+        FOREIGN KEY(bus_id) REFERENCES buses(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS feedbacks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        message TEXT NOT NULL,
+        name TEXT NOT NULL,
+        date TEXT NOT NULL
+    );
+    """)
+    db.commit()
+    db.close()
+
+
+def row_to_dict(row):
+    if row is None:
+        return None
+    return {k: row[k] for k in row.keys()}
+
+
+def parse_booking_row(row):
+    """Convert sqlite row to dict and parse ISO dates to datetime where appropriate."""
+    if row is None:
+        return None
+    b = row_to_dict(row)
+    # parse date strings to datetime objects for template compatibility
+    for key in ('date', 'approved_at', 'rejected_at'):
+        if b.get(key):
+            try:
+                b[key] = datetime.fromisoformat(b[key])
+            except Exception:
+                # keep as-is if parsing fails
+                pass
+    # convert confirmation/rejection flags to booleans
+    b['confirmed'] = bool(b.get('confirmed'))
+    b['rejected'] = bool(b.get('rejected'))
+    return b
+
+
+# Initialize DB on startup if missing
+if not os.path.exists(DATABASE):
+    init_db()
+
+
+# -------------------------
+# Simple data access layer
+# -------------------------
+def add_user(name, email, password):
+    db = get_db()
+    try:
+        db.execute(
+            "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
+            (name, email, password)
+        )
+        db.commit()
+        return True, None
+    except sqlite3.IntegrityError as e:
+        return False, "Email already registered."
+
+
+def get_user_by_email(email):
+    db = get_db()
+    row = db.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+    return row_to_dict(row)
+
+
+def add_bus_to_db(bus_type, destination, seats, price):
+    db = get_db()
+    cur = db.execute(
+        "INSERT INTO buses (bus_type, destination, seats, price, booked_seats) VALUES (?, ?, ?, ?, ?)",
+        (bus_type, destination, seats, price, 0)
+    )
+    db.commit()
+    return cur.lastrowid
+
+
+def get_all_buses():
+    db = get_db()
+    rows = db.execute("SELECT * FROM buses ORDER BY id DESC").fetchall()
+    return [row_to_dict(r) for r in rows]
+
+
+def get_available_buses():
+    db = get_db()
+    rows = db.execute("SELECT * FROM buses WHERE booked_seats < seats ORDER BY id DESC").fetchall()
+    return [row_to_dict(r) for r in rows]
+
+
+def get_bus(bus_id):
+    db = get_db()
+    row = db.execute("SELECT * FROM buses WHERE id = ?", (bus_id,)).fetchone()
+    return row_to_dict(row)
+
+
+def add_booking(bus_id, bus_type, destination, price, passenger_name, payment_method):
+    db = get_db()
+    now = datetime.now().isoformat()
+    cur = db.execute(
+        "INSERT INTO bookings (bus_id, bus_type, destination, price, passenger_name, payment_method, date) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (bus_id, bus_type, destination, price, passenger_name, payment_method, now)
+    )
+    db.commit()
+    return cur.lastrowid
+
+
+def get_booking(booking_id):
+    db = get_db()
+    row = db.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    return parse_booking_row(row)
+
+
+def get_all_bookings():
+    db = get_db()
+    rows = db.execute("SELECT * FROM bookings ORDER BY id DESC").fetchall()
+    return [parse_booking_row(r) for r in rows]
+
+
+def get_bookings_for_passenger(name):
+    db = get_db()
+    rows = db.execute("SELECT * FROM bookings WHERE passenger_name = ? ORDER BY id DESC", (name,)).fetchall()
+    return [parse_booking_row(r) for r in rows]
+
+
+def add_feedback(message, name):
+    db = get_db()
+    now = datetime.now().isoformat()
+    db.execute("INSERT INTO feedbacks (message, name, date) VALUES (?, ?, ?)", (message, name, now))
+    db.commit()
+
+
+def get_feedbacks_for_user(name):
+    db = get_db()
+    rows = db.execute("SELECT * FROM feedbacks WHERE name = ? ORDER BY id DESC", (name,)).fetchall()
+    return [row_to_dict(r) for r in rows]
+
+
+def get_all_feedbacks():
+    db = get_db()
+    rows = db.execute("SELECT * FROM feedbacks ORDER BY id DESC").fetchall()
+    return [row_to_dict(r) for r in rows]
+
+
+# -------------------------
+# Domain helpers (transactions)
+# -------------------------
+def confirm_booking_tx(booking_id):
+    """Confirm booking and increment bus booked seats in a transaction."""
+    db = get_db()
+    cur = db.cursor()
+    try:
+        cur.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,))
+        row = cur.fetchone()
+        if not row:
+            return False, 'Booking not found.'
+
+        booking = parse_booking_row(row)
+        if booking.get('confirmed'):
+            return False, 'Booking already confirmed.'
+        if booking.get('rejected'):
+            return False, 'Booking already rejected.'
+
+        cur.execute("SELECT seats, booked_seats FROM buses WHERE id = ?", (booking['bus_id'],))
+        bus_row = cur.fetchone()
+        if not bus_row:
+            return False, 'Associated bus not found.'
+        seats = bus_row['seats']
+        booked = bus_row['booked_seats']
+        if booked >= seats:
+            return False, 'Cannot confirm—bus is already full.'
+
+        # update booking and bus atomically
+        now = datetime.now().isoformat()
+        cur.execute("UPDATE bookings SET confirmed = 1, approved_at = ? WHERE id = ?", (now, booking_id))
+        cur.execute("UPDATE buses SET booked_seats = booked_seats + 1 WHERE id = ?", (booking['bus_id'],))
+        db.commit()
+        return True, 'Booking confirmed.'
+    except Exception as e:
+        db.rollback()
+        return False, f'Error confirming booking: {e}'
+
+
+def reject_booking_tx(booking_id):
+    db = get_db()
+    try:
+        cur = db.cursor()
+        cur.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,))
+        row = cur.fetchone()
+        if not row:
+            return False, 'Booking not found.'
+        booking = parse_booking_row(row)
+        if booking.get('rejected'):
+            return False, 'Booking already rejected.'
+        if booking.get('confirmed'):
+            return False, 'Booking already confirmed.'
+
+        now = datetime.now().isoformat()
+        cur.execute("UPDATE bookings SET rejected = 1, rejected_at = ? WHERE id = ?", (now, booking_id))
+        db.commit()
+        return True, 'Booking rejected.'
+    except Exception as e:
+        db.rollback()
+        return False, f'Error rejecting booking: {e}'
+
 
 # ------------------------------------------
 # LANDING PAGE
 # ------------------------------------------
 @app.route('/')
 def landing():
-    return render_template('landing.html')
+    return render_template('landing.html', current_year=datetime.now().year)
+
 
 # ------------------------------------------
 # CUSTOMER REGISTRATION
@@ -31,14 +291,15 @@ def register():
 
         if not (name and email and password):
             flash('All fields are required.', 'danger')
-        elif any(u['email'] == email for u in users):
-            flash('Email already registered.', 'warning')
         else:
-            users.append({'name': name, 'email': email, 'password': password})
-            flash('Registration successful! You can now log in.', 'success')
-            return redirect(url_for('login'))
-
+            ok, msg = add_user(name, email, password)
+            if ok:
+                flash('Registration successful! You can now log in.', 'success')
+                return redirect(url_for('login'))
+            else:
+                flash(msg or 'Registration failed.', 'warning')
     return render_template('register.html')
+
 
 # ------------------------------------------
 # CUSTOMER LOGIN
@@ -48,17 +309,16 @@ def login():
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
-        user = next((u for u in users if u['email'] == email and u['password'] == password), None)
-
-        if user:
+        user = get_user_by_email(email)
+        if user and user['password'] == password:
             session['customer_name'] = user['name']
             session['customer_email'] = user['email']
             flash(f'Welcome back, {user["name"]}!', 'success')
             return redirect(url_for('profile'))
         else:
             flash('Invalid email or password.', 'danger')
-
     return render_template('login.html')
+
 
 # ------------------------------------------
 # ADMIN LOGIN
@@ -70,10 +330,12 @@ def admin_login():
         password = request.form.get('password')
         if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
             session['admin_logged_in'] = True
+            flash('Admin logged in', 'success')
             return redirect(url_for('admin_dashboard'))
         else:
             flash('Invalid credentials', 'danger')
     return render_template('admin_login.html')
+
 
 # ------------------------------------------
 # ADMIN DASHBOARD
@@ -84,7 +346,7 @@ def admin_dashboard():
         return redirect(url_for('admin_login'))
 
     # Adding new bus from admin dashboard
-    if request.method == 'POST':
+    if request.method == 'POST' and request.form.get('_action') == 'add_bus':
         bus_type = request.form.get('bus_type')
         destination = request.form.get('destination')
         seats = request.form.get('seats')
@@ -94,31 +356,41 @@ def admin_dashboard():
             flash('All fields are required.', 'danger')
         else:
             try:
-                seats = int(seats)
-                price = float(price)
-                bus_id = len(buses) + 1
-                buses.append({
-                    'id': bus_id,
-                    'bus_type': bus_type,
-                    'destination': destination,
-                    'seats': seats,
-                    'price': price,
-                    'booked_seats': 0
-                })
+                seats_i = int(seats)
+                price_f = float(price)
+                add_bus_to_db(bus_type, destination, seats_i, price_f)
                 flash('Bus added successfully!', 'success')
             except ValueError:
                 flash('Seats must be an integer and price must be a number.', 'danger')
 
-    return render_template('admin_dashboard.html', buses=buses, bookings=bookings)
+    # compute aggregates for the dashboard
+    buses = get_all_buses()
+    bookings = get_all_bookings()
+    total_buses = len(buses)
+    total_bookings = len(bookings)
+    total_revenue = sum(b['price'] for b in bookings if b.get('confirmed'))
+    pending_count = sum(1 for b in bookings if not b.get('confirmed') and not b.get('rejected'))
+
+    return render_template(
+        'admin_dashboard.html',
+        buses=buses,
+        bookings=bookings,
+        total_buses=total_buses,
+        total_bookings=total_bookings,
+        total_revenue=total_revenue,
+        pending_count=pending_count
+    )
+
 
 # ------------------------------------------
-# ADMIN LOGOUT
+# ADMIN LOGOUT (supports POST; GET allowed for convenience)
 # ------------------------------------------
-@app.route('/admin/logout')
+@app.route('/admin/logout', methods=['POST', 'GET'])
 def admin_logout():
     session.pop('admin_logged_in', None)
     flash('Logged out successfully.', 'info')
-    return redirect(url_for('landing'))
+    return redirect(url_for('admin_login'))
+
 
 # ------------------------------------------
 # BOOKING PAGE (CUSTOMER)
@@ -129,8 +401,9 @@ def book():
         flash('Please log in to book a seat.', 'warning')
         return redirect(url_for('login'))
 
-    available_buses = [bus for bus in buses if bus['booked_seats'] < bus['seats']]
+    available_buses = get_available_buses()
     return render_template('booking.html', buses=available_buses)
+
 
 @app.route('/book/confirm/<int:bus_id>', methods=['GET', 'POST'])
 def confirm_booking(bus_id):
@@ -138,7 +411,7 @@ def confirm_booking(bus_id):
         flash('Please log in to continue booking.', 'warning')
         return redirect(url_for('login'))
 
-    bus = next((b for b in buses if b['id'] == bus_id), None)
+    bus = get_bus(bus_id)
     if not bus:
         flash('Bus not found.', 'danger')
         return redirect(url_for('book'))
@@ -153,25 +426,40 @@ def confirm_booking(bus_id):
         if not payment_method:
             flash('Please select a payment method.', 'danger')
         else:
-            booking = {
-                'id': len(bookings) + 1,
-                'bus_id': bus_id,
-                'bus_type': bus['bus_type'],
-                'destination': bus['destination'],
-                'price': bus['price'],
-                'passenger_name': passenger_name,
-                'payment_method': payment_method,
-                'date': datetime.now(),
-                'confirmed': False
-            }
-            bookings.append(booking)
+            add_booking(bus_id, bus['bus_type'], bus['destination'], bus['price'], passenger_name, payment_method)
             flash('Booking placed! Awaiting admin confirmation.', 'success')
             return redirect(url_for('profile'))
 
     return render_template('confirm_booking.html', bus=bus)
 
+
 # ------------------------------------------
-# ADMIN CONFIRM BOOKING
+# ADMIN: approve/reject bookings (POST)
+# ------------------------------------------
+@app.route('/admin/approve_booking/<int:booking_id>', methods=['POST'])
+def admin_approve_booking(booking_id):
+    if not session.get('admin_logged_in'):
+        flash('You must be logged in as admin to approve bookings.', 'danger')
+        return redirect(url_for('admin_login'))
+
+    success, msg = confirm_booking_tx(booking_id)
+    flash(msg, 'success' if success else 'danger')
+    return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/reject_booking/<int:booking_id>', methods=['POST'])
+def admin_reject_booking(booking_id):
+    if not session.get('admin_logged_in'):
+        flash('You must be logged in as admin to reject bookings.', 'danger')
+        return redirect(url_for('admin_login'))
+
+    success, msg = reject_booking_tx(booking_id)
+    flash(msg, 'success' if success else 'warning')
+    return redirect(url_for('admin_dashboard'))
+
+
+# ------------------------------------------
+# ADMIN CONFIRM BOOKING (GET compatibility)
 # ------------------------------------------
 @app.route('/admin/confirm_booking/<int:booking_id>')
 def admin_confirm_booking(booking_id):
@@ -179,21 +467,10 @@ def admin_confirm_booking(booking_id):
         flash('You must be logged in as admin to confirm bookings.', 'danger')
         return redirect(url_for('admin_login'))
 
-    for booking in bookings:
-        if booking['id'] == booking_id:
-            if not booking['confirmed']:
-                booking['confirmed'] = True
-                # update booked seats count
-                for bus in buses:
-                    if bus['id'] == booking['bus_id']:
-                        bus['booked_seats'] += 1
-                        break
-                flash(f"Booking #{booking_id} confirmed successfully!", "success")
-            break
-    else:
-        flash('Booking not found.', 'warning')
-
+    success, msg = confirm_booking_tx(booking_id)
+    flash(msg, 'success' if success else 'danger')
     return redirect(url_for('admin_dashboard'))
+
 
 # ------------------------------------------
 # ADMIN SETTINGS
@@ -207,6 +484,7 @@ def admin_settings():
     if request.method == "POST":
         flash("Settings updated!", "success")
     return render_template("admin_settings.html")
+
 
 # ------------------------------------------
 # CUSTOMER PROFILE + FEEDBACK
@@ -223,16 +501,12 @@ def profile():
     if request.method == 'POST':
         message = request.form.get('feedback')
         if message:
-            feedbacks.append({
-                'message': message,
-                'name': customer_name,
-                'date': datetime.now()
-            })
+            add_feedback(message, customer_name)
             flash('Thank you for your feedback!', 'success')
             return redirect(url_for('profile'))
 
-    user_bookings = [b for b in bookings if b['passenger_name'] == customer_name]
-    user_feedbacks = [f for f in feedbacks if f['name'] == customer_name]
+    user_bookings = get_bookings_for_passenger(customer_name)
+    user_feedbacks = get_feedbacks_for_user(customer_name)
 
     return render_template(
         'profile.html',
@@ -241,6 +515,7 @@ def profile():
         feedbacks=user_feedbacks,
         current_year=datetime.now().year
     )
+
 
 # ------------------------------------------
 # CUSTOMER LOGOUT
@@ -253,4 +528,5 @@ def logout():
 
 
 if __name__ == '__main__':
+    init_db()
     app.run(debug=True)
